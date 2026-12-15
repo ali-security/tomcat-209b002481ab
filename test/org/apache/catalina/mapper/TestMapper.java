@@ -216,6 +216,35 @@ public class TestMapper extends LoggingBaseTest {
         }
     }
 
+    private String mapHost(String hostName) throws Exception {
+        MappingData mappingData = new MappingData();
+        MessageBytes host = MessageBytes.newInstance();
+        host.setString(hostName);
+        MessageBytes uri = MessageBytes.newInstance();
+        uri.setString("/foo/bar/blah/bobou/foo");
+        uri.toChars();
+        uri.getCharChunk().setLimit(-1);
+        mapper.map(host, uri, null, mappingData);
+        // The trailing period must not be permanently removed from the host
+        Assert.assertEquals(hostName, host.toString());
+        return mappingData.host == null ? null : mappingData.host.getName();
+    }
+
+    @Test
+    public void testMapHostTrailingPeriod() throws Exception {
+        Assert.assertEquals("blah7", mapHost("iowejoiejfoiew"));
+        Assert.assertEquals("blah7", mapHost("iowejoiejfoiew."));
+        Assert.assertEquals("blah15", mapHost("qwerty.net."));
+        Assert.assertEquals("blah16", mapHost("foo.net."));
+        // Only a single trailing period is ignored
+        Assert.assertEquals("blah3", mapHost("iowejoiejfoiew.."));
+    }
+
+    @Test
+    public void testMapEmptyHost() throws Exception {
+        Assert.assertEquals("blah3", mapHost(""));
+    }
+
     @Test
     @SuppressWarnings("deprecation") // contextPath
     public void testMap() throws Exception {
